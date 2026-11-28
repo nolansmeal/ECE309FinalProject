@@ -1,70 +1,129 @@
 // src/policy/policies.cpp — YOU IMPLEMENT. Spec §5.2.
-
 #include "policy/policies.h"
 
 #include <utility>
 
-AllowlistPolicy::AllowlistPolicy(const std::vector<std::string>& programs) {
-    // TODO: copy the names into programs_ (an std::unordered_set).
-    // Clue: sets use insert(x), not push_back(x). One-liner: in the member
-    // initializer list,  programs_(programs.begin(), programs.end()).
-    (void)programs;
-}
+// AllowlistPolicy
 
+// Initialize the unordered set with the allowed program names
+AllowlistPolicy::AllowlistPolicy(
+    const std::vector<std::string>& programs)
+    : programs_(programs.begin(), programs.end()) {}
+
+// Allow only programs that appear in the allowlist
 Decision AllowlistPolicy::evaluate(const CommandRequest& req) {
-    // TODO
-    // Clue: test membership with  programs_.count(x) > 0  or
-    // programs_.find(x) != programs_.end().  (contains() is C++20; this
-    // project is C++17.)  Build results with Decision::allow(reason, name())
-    // and Decision::deny(reason, name()). Any non-empty reason is fine;
-    // naming the program ("'rm' is not on the allowlist") helps the user.
-    (void)req;
-    return Decision::deny("not implemented", name());
+
+    // Check whether the requested program is in the set
+    if (programs_.count(req.program) > 0) {
+        return Decision::allow(
+            "'" + req.program + "' is on the allowlist", name());
+    }
+
+    // Deny programs that are not on the allowlist
+    return Decision::deny(
+        "'" + req.program + "' is not on the allowlist", name());
 }
 
-ArgumentPatternPolicy::ArgumentPatternPolicy(std::vector<std::string> patterns)
+
+// ArgumentPatternPolicy
+
+// Move the provided patterns into the member vector
+ArgumentPatternPolicy::ArgumentPatternPolicy(
+    std::vector<std::string> patterns)
     : patterns_(std::move(patterns)) {}
 
+// Deny commands containing a prohibited pattern
 Decision ArgumentPatternPolicy::evaluate(const CommandRequest& req) {
-    // TODO: search req.command_line() for each pattern.
-    // Clue: std::string::find returns std::string::npos when it finds
-    // nothing, NOT 0 or false. "if (line.find(p))" is true for almost
-    // everything. Compare with npos.
-    // Clue: skip empty patterns: every string "contains" the empty string.
-    (void)req;
-    return Decision::deny("not implemented", name());
+
+    // Retrieve the complete command line
+    std::string line = req.command_line();
+
+    // Check every prohibited pattern
+    for (const std::string& pattern : patterns_) {
+
+        // Skip empty patterns because every string contains ""
+        if (pattern.empty()) {
+            continue;
+        }
+
+        // Deny the command if a prohibited pattern is found
+        if (line.find(pattern) != std::string::npos) {
+            return Decision::deny(
+                "Command contains prohibited pattern: " + pattern,
+                name());
+        }
+    }
+
+    // Allow the command if no prohibited patterns were found
+    return Decision::allow(
+        "No prohibited argument patterns found", name());
 }
 
-ConfirmPolicy::ConfirmPolicy(const std::vector<std::string>& programs) {
-    // TODO
-    (void)programs;
-}
 
+// ConfirmPolicy
+
+// Initialize the set of programs requiring confirmation
+ConfirmPolicy::ConfirmPolicy(
+    const std::vector<std::string>& programs)
+    : programs_(programs.begin(), programs.end()) {}
+
+// Determine whether the command requires user confirmation
 Decision ConfirmPolicy::evaluate(const CommandRequest& req) {
-    // TODO: Decision::ask(...) for listed programs, Decision::allow(...) otherwise.
-    (void)req;
-    return Decision::deny("not implemented", name());
+
+    // Ask for confirmation if the program is in the set
+    if (programs_.count(req.program) > 0) {
+        return Decision::ask(
+            "'" + req.program + "' requires confirmation", name());
+    }
+
+    // Otherwise, allow the command without confirmation
+    return Decision::allow(
+        "'" + req.program + "' does not require confirmation", name());
 }
 
-RateLimitPolicy::RateLimitPolicy(std::size_t max_commands, double window_seconds, const Clock& clock)
-    : max_(max_commands), window_(window_seconds), clock_(clock) {}
 
+// RateLimitPolicy
+
+// Initialize the command limit, time window, and clock
+RateLimitPolicy::RateLimitPolicy(std::size_t max_commands,
+                                 double window_seconds,
+                                 const Clock& clock)
+    : max_(max_commands),
+      window_(window_seconds),
+      clock_(clock) {}
+
+// Limit the number of allowed commands within a sliding window
 Decision RateLimitPolicy::evaluate(const CommandRequest& req) {
-    // TODO: drop timestamps that left the window, then decide.
-    // Clues, in order:
-    //  1. now = clock_.now_seconds().
-    //  2. While the queue is NOT empty and its front timestamp has left the
-    //     window, pop it. A timestamp s is still INSIDE when now - s < window_,
-    //     so it has left when now - s >= window_ (exactly window_ seconds old
-    //     counts as gone). Calling front() on an empty queue is undefined
-    //     behavior (UBSan says "misaligned address"): check empty() first.
-    //  3. If the queue already holds max_ timestamps: Deny, and do NOT push.
-    //  4. Otherwise push(now) and Allow. Only allowed requests are recorded.
+
+    // This policy does not depend on the command itself
     (void)req;
-    (void)max_;
-    (void)window_;
-    (void)clock_;
-    return Decision::deny("not implemented", name());
+
+    // Retrieve the current time
+    double now = clock_.now_seconds();
+
+    // Remove timestamps that are outside the current time window
+    while (!times_.empty() &&
+           now - times_.front() >= window_) {
+
+        times_.pop();
+    }
+
+    // Deny the request if the maximum command count is reached
+    // Denied requests are not added to the queue
+    if (times_.size() >= max_) {
+        return Decision::deny(
+            "Command rate limit exceeded", name());
+    }
+
+    // Record the timestamp of the allowed request
+    times_.push(now);
+
+    // Allow the request
+    return Decision::allow(
+        "Command is within the rate limit", name());
 }
 
-std::size_t RateLimitPolicy::tracked() const noexcept { return times_.size(); }
+// Return the number of currently stored timestamps
+std::size_t RateLimitPolicy::tracked() const noexcept {
+    return times_.size();
+}
