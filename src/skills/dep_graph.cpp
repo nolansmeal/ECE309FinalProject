@@ -1,72 +1,227 @@
 // src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
+// src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
 
 #include "skills/dep_graph.h"
+#include <algorithm>
+#include <unordered_set>
 
 bool DepGraph::add_node(const std::string& name) {
-    // TODO
-    (void)name;
-    return false;
+
+    // Reject duplicate nodes
+    if (has_node(name)) {
+        return false;
+    }
+
+    // Add the node with an empty requirements list
+    requires_[name] = {};
+
+    return true;
 }
 
 bool DepGraph::add_edge(const std::string& from, const std::string& to) {
-    // TODO
-    (void)from;
-    (void)to;
-    return false;
+
+    // The source node must exist
+    if (!has_node(from)) {
+        return false;
+    }
+
+    // Get the source node's requirements
+    auto& edges = requires_[from];
+
+    // Reject duplicate edges
+    for (const auto& edge : edges) {
+        if (edge == to) {
+            return false;
+        }
+    }
+
+    // Add the edge to the forward adjacency list
+    edges.push_back(to);
+
+    // Add the edge to the reverse adjacency list
+    required_by_[to].push_back(from);
+
+    return true;
 }
 
 bool DepGraph::has_node(const std::string& name) const {
-    // TODO
-    (void)name;
-    return false;
+
+    // Check whether the node exists in the forward map
+    return requires_.find(name) != requires_.end();
 }
 
 std::size_t DepGraph::node_count() const noexcept {
-    // TODO
-    return 0;
+
+    // Return the total number of nodes
+    return requires_.size();
 }
 
-const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
-    // TODO: return the stored list; for an unknown name return a reference
-    // to an empty vector that outlives the call (e.g. a function-local
-    // static const).
-    (void)name;
+const std::vector<std::string>& DepGraph::requirements(
+    const std::string& name) const {
+
+    // Empty vector for unknown nodes
     static const std::vector<std::string> kNone;
-    return kNone;
+
+    // Search for the node
+    auto it = requires_.find(name);
+
+    // Return an empty vector if the node does not exist
+    if (it == requires_.end()) {
+        return kNone;
+    }
+
+    // Return the node's direct requirements
+    return it->second;
 }
 
-bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out,
+bool DepGraph::order_from(const std::string& root,
+                          std::vector<std::string>* out,
                           std::string* error) const {
-    // TODO: DFS with three colors (white / gray = on the current path /
-    // black = finished). Spec §6.2 gives the exact error strings, and
-    // Appendix D traces the diamond.
-    // Clues:
-    //  * Keep a vector<string> path of the gray nodes: push_back when a node
-    //    turns gray, pop_back when it turns black. When an edge reaches a
-    //    gray node x, the cycle is the part of path from x to the end, then
-    //    x again. Check yourself with a>b, a>c, c>a: the answer is
-    //    "cycle: a -> c -> a" (b is already finished and must not appear).
-    //  * Append a node to *out when it turns BLACK (after its requirements),
-    //    never when it turns gray.
-    //  * Order of checks for each edge: missing node, then gray (cycle),
-    //    then white (visit). Black: skip, that is not a cycle.
-    //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    (void)root;
-    (void)out;
-    *error = "not implemented";
-    return false;
+
+    // Reject an unknown root node
+    if (!has_node(root)) {
+        *error = "unknown: " + root;
+        return false;
+    }
+
+    // Track the visitation state of each node
+    // 0 = unvisited, 1 = visiting, 2 = completed
+    std::unordered_map<std::string, int> color;
+
+    // Track the current DFS path
+    std::vector<std::string> path;
+
+    // Clear any previous output
+    out->clear();
+
+    // Begin DFS from the root
+    return dfs(root, color, path, out, error);
 }
 
-std::vector<std::string> DepGraph::dependents(const std::string& name) const {
-    // TODO: BFS over the reversed edges.
-    // Clues:
-    //  * Mark `name` itself as seen before you start, so a cycle can't add
-    //    it to the result.
-    //  * The order is by (distance, name). Easiest: sort each BFS level
-    //    alphabetically before appending it. Sorting the whole result by
-    //    name alone loses the nearest-first order.
-    //  * std::queue<std::pair<std::string, int>> (node, distance) works, or
-    //    process one level (a vector) at a time.
-    (void)name;
-    return {};
+bool DepGraph::dfs(const std::string& node,
+                   std::unordered_map<std::string, int>& color,
+                   std::vector<std::string>& path,
+                   std::vector<std::string>* out,
+                   std::string* error) const {
+
+    // Mark the current node as visiting
+    color[node] = 1;
+
+    // Add the node to the current DFS path
+    path.push_back(node);
+
+    // Visit each requirement in insertion order
+    for (const auto& requirement : requirements(node)) {
+
+        // Check for a missing requirement
+        if (!has_node(requirement)) {
+            *error = "missing: " + requirement +
+                     " (required by " + node + ")";
+
+            return false;
+        }
+
+        // Detect a cycle if the requirement is already visiting
+        if (color[requirement] == 1) {
+
+            *error = "cycle: ";
+
+            // Find where the cycle begins in the current path
+            auto it = std::find(path.begin(),
+                                path.end(),
+                                requirement);
+
+            // Append each node in the cycle
+            for (; it != path.end(); ++it) {
+                *error += *it + " -> ";
+            }
+
+            // Close the cycle
+            *error += requirement;
+
+            return false;
+        }
+
+        // Recursively visit unvisited requirements
+        if (color[requirement] == 0) {
+            if (!dfs(requirement, color, path, out, error)) {
+                return false;
+            }
+        }
+
+        // Completed requirements are skipped
+    }
+
+    // Mark the current node as completed
+    color[node] = 2;
+
+    // Remove the node from the current DFS path
+    path.pop_back();
+
+    // Append the node after all its requirements
+    out->push_back(node);
+
+    return true;
+}
+
+std::vector<std::string> DepGraph::dependents(
+    const std::string& name) const {
+
+    // Store the final BFS result
+    std::vector<std::string> result;
+
+    // Track nodes that have already been visited
+    std::unordered_set<std::string> seen;
+
+    // Store the nodes at the current BFS level
+    std::vector<std::string> currentLevel;
+
+    // Mark the starting node as seen to prevent cycles
+    seen.insert(name);
+
+    // Begin BFS from the requested node
+    currentLevel.push_back(name);
+
+    // Continue until all reachable dependents are visited
+    while (!currentLevel.empty()) {
+
+        // Store the nodes at the next BFS level
+        std::vector<std::string> nextLevel;
+
+        // Explore every node at the current level
+        for (const auto& node : currentLevel) {
+
+            // Find the nodes that depend on this node
+            auto it = required_by_.find(node);
+
+            // Skip nodes with no dependents
+            if (it == required_by_.end()) {
+                continue;
+            }
+
+            // Visit each dependent
+            for (const auto& dependent : it->second) {
+
+                // Only visit nodes that have not been seen
+                if (seen.find(dependent) == seen.end()) {
+
+                    seen.insert(dependent);
+                    nextLevel.push_back(dependent);
+                }
+            }
+        }
+
+        // Sort dependents at the same distance alphabetically
+        std::sort(nextLevel.begin(), nextLevel.end());
+
+        // Append this level to the final result
+        for (const auto& node : nextLevel) {
+            result.push_back(node);
+        }
+
+        // Advance to the next BFS level
+        currentLevel.swap(nextLevel);
+    }
+
+    return result;
 }
