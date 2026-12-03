@@ -30,6 +30,7 @@
 #include <vector>
 
 #include <stdlib.h>   // mkdtemp (POSIX)
+#include <unistd.h>   // macOS compatibility
 
 namespace test_helpers {
 

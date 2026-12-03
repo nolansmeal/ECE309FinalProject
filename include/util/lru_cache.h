@@ -196,9 +196,7 @@ private:
         Node* prev;
         Node* next;
     };
-
-    // ===== YOUR HELPERS AND MEMBERS =====
-
+    
     // Remove a node from the doubly linked list
     // Does not delete the node
     void unlink(Node* node) {

@@ -34,7 +34,6 @@ public:
     explicit MinHeap(Less less = Less()) : less_(std::move(less)) {}
 
     // Add a new element to the heap
-    // Time complexity: O(log n)
     void push(T value) {
         // Add the element to the end of the vector
         data_.push_back(std::move(value));
@@ -44,7 +43,6 @@ public:
     }
 
     // Return the smallest element without removing it
-    // Time complexity: O(1)
     const T& top() const {
         if(empty()) {
             throw std::out_of_range("MinHeap::top on empty heap");
@@ -54,7 +52,6 @@ public:
     }
 
     // Remove and return the smallest element
-    // Time complexity: O(log n)
     T pop() {
         if(empty()) {
             throw std::out_of_range("MinHeap::pop on empty heap");
@@ -97,6 +94,7 @@ public:
     }
 
 private:
+
     // Move an element upward until the heap property is restored
     void sift_up(std::size_t i) {
         while(i > 0) {
@@ -159,8 +157,6 @@ private:
 };
 
 // Return the k largest elements in descending order
-// Time complexity: O(n log k) for 1 <= k <= n
-// Extra space: O(k)
 template <typename T, typename Less = std::less<T>>
 std::vector<T> top_k(const std::vector<T>& items, std::size_t k, Less less = Less()) {
     // Return an empty vector if k is zero or there are no items

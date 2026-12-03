@@ -1,10 +1,9 @@
 // src/policy/policies.cpp — YOU IMPLEMENT. Spec §5.2.
-#include "policy/policies.h"
 
+#include "policy/policies.h"
 #include <utility>
 
 // AllowlistPolicy
-
 // Initialize the unordered set with the allowed program names
 AllowlistPolicy::AllowlistPolicy(
     const std::vector<std::string>& programs)
@@ -26,8 +25,7 @@ Decision AllowlistPolicy::evaluate(const CommandRequest& req) {
 
 
 // ArgumentPatternPolicy
-
-// Move the provided patterns into the member vector
+// Initialize the prohibited patterns
 ArgumentPatternPolicy::ArgumentPatternPolicy(
     std::vector<std::string> patterns)
     : patterns_(std::move(patterns)) {}
@@ -61,7 +59,6 @@ Decision ArgumentPatternPolicy::evaluate(const CommandRequest& req) {
 
 
 // ConfirmPolicy
-
 // Initialize the set of programs requiring confirmation
 ConfirmPolicy::ConfirmPolicy(
     const std::vector<std::string>& programs)
@@ -83,7 +80,6 @@ Decision ConfirmPolicy::evaluate(const CommandRequest& req) {
 
 
 // RateLimitPolicy
-
 // Initialize the command limit, time window, and clock
 RateLimitPolicy::RateLimitPolicy(std::size_t max_commands,
                                  double window_seconds,
@@ -101,15 +97,14 @@ Decision RateLimitPolicy::evaluate(const CommandRequest& req) {
     // Retrieve the current time
     double now = clock_.now_seconds();
 
-    // Remove timestamps that are outside the current time window
+    // Remove expired timestamps
     while (!times_.empty() &&
            now - times_.front() >= window_) {
 
         times_.pop();
     }
 
-    // Deny the request if the maximum command count is reached
-    // Denied requests are not added to the queue
+    // Deny the request if the limit is reached
     if (times_.size() >= max_) {
         return Decision::deny(
             "Command rate limit exceeded", name());

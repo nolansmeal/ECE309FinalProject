@@ -40,7 +40,7 @@ std::size_t SkillIndex::word_count() const noexcept {
 std::vector<std::size_t> SkillIndex::search(
     std::string_view query, std::size_t k) const {
 
-    // Return an empty result if no documents are requested
+    // Return an empty result if k is zero
     if (k == 0) {
         return {};
     }
@@ -67,7 +67,7 @@ std::vector<std::size_t> SkillIndex::search(
         }
     }
 
-    // Store each matching document as a (score, doc_id) pair
+        // Store document scores and IDs as pairs
     std::vector<std::pair<std::size_t, std::size_t>> matches;
 
     for (const auto& entry : score) {
@@ -90,7 +90,7 @@ std::vector<std::size_t> SkillIndex::search(
     // Use the min-heap to find the top k documents
     auto ranked = top_k(matches, k, worse);
 
-    // Extract the document IDs from the ranked pairs
+    // Extract the ranked document IDs
     std::vector<std::size_t> result;
 
     for (const auto& entry : ranked) {

@@ -1,5 +1,4 @@
 // src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
-// src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
 
 #include "skills/dep_graph.h"
 #include <algorithm>
@@ -84,8 +83,7 @@ bool DepGraph::order_from(const std::string& root,
         return false;
     }
 
-    // Track the visitation state of each node
-    // 0 = unvisited, 1 = visiting, 2 = completed
+    // Track node colors: 0 = unvisited, 1 = visiting, 2 = completed
     std::unordered_map<std::string, int> color;
 
     // Track the current DFS path
@@ -121,7 +119,7 @@ bool DepGraph::dfs(const std::string& node,
             return false;
         }
 
-        // Detect a cycle if the requirement is already visiting
+        // Detect a cycle
         if (color[requirement] == 1) {
 
             *error = "cycle: ";

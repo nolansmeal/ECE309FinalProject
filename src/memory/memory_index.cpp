@@ -1,6 +1,5 @@
 // src/memory/memory_index.cpp — YOU IMPLEMENT. Spec §4.3.
 
-
 #include "memory/memory_index.h"
 #include <stack>
 #include <utility>

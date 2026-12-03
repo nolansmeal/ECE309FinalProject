@@ -1,7 +1,6 @@
 // src/policy/policy_chain.cpp — YOU IMPLEMENT. Spec §5.3.
 
 #include "policy/policy_chain.h"
-
 #include <utility>
 
 bool PolicyChain::add(std::unique_ptr<Policy> child) {
@@ -26,10 +25,10 @@ Decision PolicyChain::evaluate(const CommandRequest& req) {
         return Decision::deny("Empty policy chain", name());
     }
 
-    // Track whether an Ask decision has been encountered
+    // Track whether a policy returns Ask
     bool foundAsk = false;
 
-    // Store the first Ask decision, if one is encountered
+    // Store the first Ask decision
     Decision firstAsk = Decision::allow("All policies allowed", name());
 
     // Evaluate each policy in the order it was added

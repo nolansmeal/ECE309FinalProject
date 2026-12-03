@@ -22,8 +22,7 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
     // Only drop items if the total exceeds the budget
     if (total_tokens > budget) {
 
-        // Determine where the protected recent items begin
-        // Prevent unsigned subtraction from wrapping around
+        // Find where the protected recent items begin
         std::size_t recent_start = 0;
 
         if (keep_recent < items.size()) {
@@ -87,3 +86,4 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
     plan.over_budget = (total_tokens > budget);
 
     return plan;
+}
