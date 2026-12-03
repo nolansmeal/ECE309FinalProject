@@ -1,5 +1,5 @@
 # Final Project Design Log
-**Author:** Nolan Smeal · **P2 code used:** Instructor reference · **P3 code used:** Instructor reference
+**Author:** Nolan Smeal · **P2 code used:** Instructor reference · **P3 code used:** Instructor reference · 
 **Tools used:** ChatGPT (GPT-6.2) was used to assist with debugging, troubleshooting code, explaining various programming concepts and data structures throughout the project.
 
 ## 1. LRU cache: why get and put are O(1)
