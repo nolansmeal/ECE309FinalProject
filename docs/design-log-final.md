@@ -19,7 +19,7 @@ An inverted index maps words to the documents containing them, while a linear sc
 
 | documents | index (ms/query) | linear (ms/query) |
 |-----------|------------------|--------------------|
-| 100       |    0.0225617    |    0.195613        |
+| 100       |    0.0225617    |    0.195613         |
 | 1,000     |  0.128238        |     1.85824        |
 | 5,000     |   0.580354       |     9.47878        |
 
